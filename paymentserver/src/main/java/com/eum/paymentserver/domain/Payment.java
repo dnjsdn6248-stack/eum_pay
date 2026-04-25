@@ -79,7 +79,7 @@ public class Payment {
     private String failureMessage; // 결제 실패 원인
 
     @Version
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "BIGINT DEFAULT 0")
     private Long version = 0L;          // 낙관적 락 — 동시 confirm 요청으로 인한 Lost Update 방지
 
     @Column(nullable = false)
@@ -181,6 +181,9 @@ public class Payment {
         LocalDateTime now = LocalDateTime.now();
         this.createdAt = now;
         this.updatedAt = now;
+        if (this.version == null) {
+            this.version = 0L;
+        }
     }
 
     @PreUpdate

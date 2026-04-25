@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 public class TossPaymentProperties {
 
     private String baseUrl = "https://api.tosspayments.com";
-    private String secretKey;
+    private String secretKey="test_gsk_docs_OaPz8L5KdmQXkzRz3y47BMw6";
     private String confirmPath = "/v1/payments/confirm";
     private String cancelPathTemplate = "/v1/payments/%s/cancel";
 }

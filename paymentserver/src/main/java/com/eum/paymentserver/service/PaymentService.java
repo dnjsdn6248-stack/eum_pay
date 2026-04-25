@@ -124,6 +124,8 @@ public class PaymentService {
      */
     public PaymentResponse confirm(Long userId, ConfirmPaymentRequest request) {
         // Phase 1: 입력 검증 및 결제 조회
+
+        log.info("PaymentService.confirm={}", request.getPaymentKey());
         Payment payment = Objects.requireNonNull(transactionTemplate.execute(status -> {
             Payment p = paymentRepository.findByOrderId(request.getOrderId())
                     .orElseThrow(() -> new IllegalArgumentException("결제 준비 정보가 존재하지 않습니다."));
@@ -136,6 +138,8 @@ public class PaymentService {
             return p;
         }));
 
+        log.info("PaymentService.confirm.getStatus()={}", payment.getStatus());
+
         if (payment.getStatus() == PaymentState.APPROVED
                 && request.getPaymentKey().equals(payment.getPaymentKey())) {
             return toResponse(payment);
@@ -144,13 +148,16 @@ public class PaymentService {
         // Phase 2: Toss 승인 API 호출 — DB 커넥션 미점유
         TossConfirmRequest tossRequest = TossConfirmRequest.builder()
                 .paymentKey(request.getPaymentKey())
-                .orderId(String.valueOf(request.getOrderId()))
+                .orderId("order-" + request.getOrderId())
                 .amount(request.getAmount())
                 .build();
 
         try {
             TossPaymentResponse tossResponse = tossPaymentsClient
                     .confirm(payment.getIdempotencyKey(), tossRequest).block();
+
+            log.info("PaymentService.confirm.tossResponse()={}", tossResponse.getPaymentKey());
+
 
             // Phase 3: 승인 결과 기록 + Outbox 이벤트 적재 (원자적)
             Payment saved = Objects.requireNonNull(transactionTemplate.execute(status -> {
@@ -168,6 +175,9 @@ public class PaymentService {
                 paymentOutboxService.enqueueCompleted(persisted);
                 return persisted;
             }));
+
+            log.info("PaymentService.confirm.");
+
             paymentSseService.publishCompleted(saved);
             return toResponse(saved);
 
@@ -175,6 +185,8 @@ public class PaymentService {
             log.warn("Toss 결제 승인 차단됨 (CB OPEN): orderId={}", request.getOrderId());
             throw new ServiceUnavailableException("결제 서비스가 일시적으로 사용 불가합니다. 잠시 후 다시 시도해주세요.");
         } catch (WebClientResponseException ex) {
+            log.error("Toss 승인 API 오류: orderId={}, status={}, body={}",
+                    request.getOrderId(), ex.getStatusCode(), ex.getResponseBodyAsString());
             // Phase 3: 실패 결과 기록 + Outbox 이벤트 적재 (원자적)
             Payment saved = Objects.requireNonNull(transactionTemplate.execute(status -> {
                 Payment p = paymentRepository.findByOrderId(request.getOrderId()).orElseThrow();
