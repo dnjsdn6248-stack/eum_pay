@@ -39,7 +39,6 @@ spring:
     host: smtp.gmail.com
     port: 587
     username: ksyboy1234@gmail.com
-    password: hdtsnigvphinbjgb
     properties:
       mail:
         smtp:
@@ -56,16 +55,14 @@ spring:
       client:
         registration:
           google:
-            client-id: "495472949000-oe83sb0uakevljgiiv09pnfmlp8kkuve.apps.googleusercontent.com"
-            client-secret: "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"
+
             redirect-uri: "https://localhost:8072/api/v1/login/oauth2/code/google"
             scope:
               - profile
               - email
 
           naver:
-            client-id: "hyJ03rRU6QhEkwLEjuqx"
-            client-secret: "ZWxetki49_"
+
             client-name: Naver
             authorization-grant-type: authorization_code
             redirect-uri: "https://localhost:8072/api/v1/login/oauth2/code/naver"
@@ -76,8 +73,7 @@ spring:
               - profile_image # 프로필 사진
 
           kakao:
-            client-id: "d6f97e25ea1812d5a2d77c54bd7bf8ce"
-            client-secret: "SgcGXLw3tTrA9kn6KndQSpwkunXx43qo"
+
             client-name: Kakao
             authorization-grant-type: authorization_code
             client-authentication-method: client_secret_post  # 카카오는 POST 방식 필수
